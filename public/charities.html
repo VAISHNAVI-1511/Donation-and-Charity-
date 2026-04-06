@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trusted Charities | HopeFund</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .charity-card {
+            display: flex;
+            flex-direction: column;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+        .charity-card:hover {
+            transform: translateY(-5px);
+        }
+        .charity-logo {
+            width: 100%;
+            height: 200px;
+            object-fit: contain;
+            background: #fff;
+            padding: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .verified-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(34, 197, 94, 0.1);
+            color: #16a34a;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <div style="display: flex; align-items: center; gap: 2rem;">
+                <a href="index.html" class="logo">HopeFund</a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="campaigns.html">Explore</a></li>
+                <li><a href="charities.html" style="font-weight: 600;">Trusted Charities</a></li>
+                <li id="auth-links"><a href="login.html">Login</a></li>
+            </ul>
+        </nav>
+
+        <section class="hero fade-in" style="padding-top: 3rem; text-align: center;">
+            <h1 style="margin-bottom: 1rem;">Verified & Trusted Nonprofits</h1>
+            <p style="margin-bottom: 2rem;">Support registered organizations making a large-scale impact. All charities here are background-checked and verified.</p>
+            <a href="register-charity.html" class="btn btn-outline">Register an NGO</a>
+        </section>
+
+        <section class="fade-in" style="margin-bottom: 5rem;">
+            <div class="campaign-grid" id="charities-list">
+                <!-- Loaded dynamically -->
+                <div style="text-align: center; grid-column: 1 / -1; padding: 2rem; color: var(--text-muted);">
+                    Loading trusted charities...
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Razorpay Checkput JS -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        async function loadCharities() {
+            try {
+                const res = await fetch('/api/charities');
+                const charities = await res.json();
+                
+                const grid = document.getElementById('charities-list');
+                grid.innerHTML = '';
+                
+                if (charities.length === 0) {
+                    grid.innerHTML = '<div style="text-align: center; grid-column: 1 / -1; padding: 2rem; color: var(--text-muted);">No verified charities found currently.</div>';
+                    return;
+                }
+
+                charities.forEach(charity => {
+                    const logoPath = charity.logo ? `/${charity.logo.replace(/\\/g, '/')}` : 'https://placehold.co/400x200?text=No+Logo';
+                    const raised = (charity.totalDonationsReceived || 0).toLocaleString('en-IN');
+                    
+                    const el = document.createElement('div');
+                    el.className = 'glass charity-card';
+                    el.innerHTML = `
+                        <img src="${logoPath}" class="charity-logo" onerror="this.src='https://placehold.co/400x200?text=Logo+Error'">
+                        <div style="padding: 1.5rem; flex: 1; display: flex; flex-direction: column;">
+                            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                                <span style="font-size: 0.8rem; color: var(--primary); font-weight: 600; text-transform: uppercase;">${charity.category}</span>
+                                <span class="verified-badge">✓ Verified</span>
+                            </div>
+                            <h3 style="margin-bottom: 0.5rem;">${charity.name}</h3>
+                            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem; flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+                                ${charity.description}
+                            </p>
+                            <div style="margin-bottom: 1.5rem; font-weight: 600;">
+                                Total Raised: ₹${raised}
+                            </div>
+                            <button onclick="donateToCharity('${charity._id}', '${charity.name}')" class="btn btn-primary" style="width: 100%;">Donate to NGO</button>
+                        </div>
+                    `;
+                    grid.appendChild(el);
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function donateToCharity(charityId, charityName) {
+            const amount = prompt(`Enter amount to donate to ${charityName} (in ₹):`);
+            if (!amount || isNaN(amount) || amount <= 0) return alert('Invalid amount');
+
+            const name = prompt('Enter your name (or leave blank to be anonymous):') || 'Anonymous Donor';
+            const msg = prompt('Leave a message for the charity (optional):') || '';
+
+            // 1. Create Razorpay Order
+            try {
+                const resOrder = await fetch('/api/donations/create-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ amount: Number(amount), charityId })
+                });
+
+                const orderData = await resOrder.json();
+                if (!resOrder.ok) return alert(orderData.message || 'Error creating order');
+
+                // Fetch key dynamically
+                const keyRes = await fetch('/api/donations/razorpay-key');
+                const keyData = await keyRes.json();
+
+                // 2. Setup Razorpay Options
+                const options = {
+                    key: keyData.keyId,
+                    amount: orderData.amount,
+                    currency: orderData.currency,
+                    name: "HopeFund",
+                    description: `Donation to ${charityName}`,
+                    order_id: orderData.id,
+                    handler: async function (response) {
+                        try {
+                            // 3. Verify Payment and Save Donation
+                            const verifyRes = await fetch('/api/donations/verify-payment', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    razorpay_order_id: response.razorpay_order_id,
+                                    razorpay_payment_id: response.razorpay_payment_id,
+                                    razorpay_signature: response.razorpay_signature,
+                                    donorName: name,
+                                    amount: Number(amount),
+                                    charityId: charityId,
+                                    message: msg,
+                                    donationType: 'once',
+                                    isAnonymous: name === 'Anonymous Donor'
+                                })
+                            });
+
+                            const verifyData = await verifyRes.json();
+                            if (verifyRes.ok) {
+                                alert('Payment Successful! Thank you for your donation.');
+                                loadCharities(); // Refresh amounts
+                            } else {
+                                alert('Payment verification failed: ' + verifyData.message);
+                            }
+                        } catch (err) {
+                            alert('Payment processing error');
+                        }
+                    },
+                    theme: {
+                        color: "#3b82f6"
+                    }
+                };
+                
+                const rzp1 = new Razorpay(options);
+                rzp1.on('payment.failed', function (response){
+                    alert("Payment Failed. Reason: " + response.error.description);
+                });
+                rzp1.open();
+
+            } catch (err) {
+                alert('Error initiating payment');
+            }
+        }
+
+        loadCharities();
+    </script>
+</body>
+</html>

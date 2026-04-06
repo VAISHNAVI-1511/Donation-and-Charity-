@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Start a Fundraiser | HopeFund</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .step-indicator { margin-bottom: 2rem; display: flex; justify-content: space-between; position: relative; }
+        .step-indicator::before { content: ""; position: absolute; top: 12px; left: 0; right: 0; height: 2px; background: var(--glass-border); z-index: 1; }
+        .step { width: 25px; height: 25px; border-radius: 50%; background: var(--glass-border); color: #fff; display: flex; align-items: center; justify-content: center; z-index: 2; position: relative; font-size: 0.8rem; font-weight: bold; }
+        .step.active { background: var(--primary); }
+        .step-content { display: none; }
+        .step-content.active { display: block; animation: fadeIn 0.3s ease; }
+        
+        .type-card { border: 2px solid var(--glass-border); padding: 1.5rem; border-radius: 12px; cursor: pointer; transition: all 0.2s; margin-bottom: 1rem; text-align: left; }
+        .type-card:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.05); }
+        .type-card.selected { border-color: var(--primary); background: rgba(59, 130, 246, 0.1); }
+        .type-title { font-weight: 700; margin-bottom: 0.5rem; display: block; font-size: 1.1rem; }
+        .type-desc { color: var(--text-muted); font-size: 0.9rem; margin: 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <div style="display: flex; align-items: center; gap: 2rem;">
+                <a href="index.html" class="logo">HopeFund</a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="campaigns.html">Explore</a></li>
+                <li id="auth-links"><a href="login.html">Login</a></li>
+            </ul>
+        </nav>
+
+        <div class="form-container glass fade-in" style="max-width: 600px; margin-top: 2rem;">
+            <h2 style="text-align: center; margin-bottom: 0.5rem;">Start your fundraiser</h2>
+            <p style="text-align: center; color: var(--text-muted); margin-bottom: 2rem;">We'll guide you step by step.</p>
+
+            <div class="step-indicator">
+                <div class="step active" id="indicator-1">1</div>
+                <div class="step" id="indicator-2">2</div>
+                <div class="step" id="indicator-3">3</div>
+            </div>
+
+            <form id="campaign-form">
+                <!-- STEP 1: Who are you raising for? -->
+                <div class="step-content active" id="step-1">
+                    <h3 style="margin-bottom: 1.5rem;">Who are you raising funds for?</h3>
+                    
+                    <div class="type-card selected" onclick="selectType('yourself', this)">
+                        <span class="type-title">Yourself</span>
+                        <p class="type-desc">Funds will be transferred to your own bank account.</p>
+                    </div>
+                    <div class="type-card" onclick="selectType('someone_else', this)">
+                        <span class="type-title">Someone else</span>
+                        <p class="type-desc">You'll invite a beneficiary to receive the funds or withdraw them on their behalf.</p>
+                    </div>
+                    <div class="type-card" onclick="selectType('charity', this)">
+                        <span class="type-title">Charity</span>
+                        <p class="type-desc">Funds go directly to a verified NGO/Nonprofit organization.</p>
+                    </div>
+                    
+                    <input type="hidden" id="fundraiserType" value="yourself">
+                    
+                    <div id="beneficiary-name-group" class="form-group" style="display: none; margin-top: 1rem;">
+                        <label>Beneficiary Name</label>
+                        <input type="text" id="beneficiaryName" placeholder="Name of the person you're helping">
+                    </div>
+
+                    <div id="charity-select-group" class="form-group" style="display: none; margin-top: 1rem;">
+                        <label>Select Verified Charity</label>
+                        <select id="linkedCharity">
+                            <option value="">Loading charities...</option>
+                        </select>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; margin-top: 2rem;">
+                        <button type="button" class="btn btn-primary" onclick="nextStep(2)">Continue</button>
+                    </div>
+                </div>
+
+                <!-- STEP 2: Basic Details -->
+                <div class="step-content" id="step-2">
+                    <h3 style="margin-bottom: 1.5rem;">Fundraiser Details</h3>
+                    
+                    <div class="form-group">
+                        <label>Campaign Title</label>
+                        <input type="text" id="title" placeholder="e.g. Help John's Medical Expenses">
+                    </div>
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select id="category" onchange="suggestGoal()">
+                            <option value="">Select Category...</option>
+                            <option value="Medical">Medical</option>
+                            <option value="Education">Education</option>
+                            <option value="Disaster Relief">Disaster Relief</option>
+                            <option value="Animal Rescue">Animal Rescue</option>
+                            <option value="Community Support">Community Support</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="position: relative;">
+                        <label>Target Amount (₹)</label>
+                        <span id="goal-suggestion" style="position: absolute; right: 0; top: 0; font-size: 0.8rem; color: var(--primary);"></span>
+                        <input type="number" id="goalAmount" placeholder="50000">
+                    </div>
+                    <div class="form-group" id="aadhar-group">
+                        <label>Aadhar Number (Verification)</label>
+                        <input type="text" id="aadharNumber" placeholder="12-digit Aadhar Number" pattern="\\d{12}">
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; margin-top: 2rem;">
+                        <button type="button" class="btn btn-outline" onclick="nextStep(1)">Back</button>
+                        <button type="button" class="btn btn-primary" onclick="nextStep(3)">Continue</button>
+                    </div>
+                </div>
+
+                <!-- STEP 3: Story & Media -->
+                <div class="step-content" id="step-3">
+                    <h3 style="margin-bottom: 1.5rem;">Tell your story</h3>
+                    
+                    <div class="form-group">
+                        <label>Campaign Image</label>
+                        <input type="file" id="image" accept="image/*" style="padding: 0.5rem; width: 100%;">
+                    </div>
+                    <div class="form-group">
+                        <label>Proof Document (ID/Medical bill)</label>
+                        <input type="file" id="proofDocument" style="padding: 0.5rem; width: 100%;" accept=".pdf,image/*">
+                    </div>
+                    <div class="form-group">
+                        <label>The Story</label>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">Who are you helping? What happened? How will funds be used?</p>
+                        <textarea id="description" rows="6" placeholder="Write 1-3 paragraphs explaining the situation..."></textarea>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; margin-top: 2rem;">
+                        <button type="button" class="btn btn-outline" onclick="nextStep(2)">Back</button>
+                        <button type="button" class="btn btn-primary" onclick="submitCampaign()" id="submit-btn">Launch Campaign</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        if (!auth.isLoggedIn()) {
+            window.location.href = 'login.html';
+        }
+
+        // Load Charities on init
+        async function loadCharities() {
+            try {
+                const res = await fetch('/api/charities');
+                const charities = await res.json();
+                const select = document.getElementById('linkedCharity');
+                select.innerHTML = '<option value="">Select a Verified Charity</option>';
+                charities.forEach(c => {
+                    select.innerHTML += `<option value="${c._id}">${c.name} (${c.category})</option>`;
+                });
+            } catch(e) {}
+        }
+        loadCharities();
+
+        function selectType(type, element) {
+            document.querySelectorAll('.type-card').forEach(c => c.classList.remove('selected'));
+            element.classList.add('selected');
+            document.getElementById('fundraiserType').value = type;
+            
+            document.getElementById('beneficiary-name-group').style.display = type === 'someone_else' ? 'block' : 'none';
+            document.getElementById('charity-select-group').style.display = type === 'charity' ? 'block' : 'none';
+            
+            // If charity, aadhar might be optional or hidden depending on rules, we leave it for now.
+        }
+
+        function suggestGoal() {
+            const cat = document.getElementById('category').value;
+            const suggText = document.getElementById('goal-suggestion');
+            const input = document.getElementById('goalAmount');
+            
+            let suggestion = 0;
+            switch(cat) {
+                case 'Medical': suggestion = 200000; break;
+                case 'Education': suggestion = 50000; break;
+                case 'Disaster Relief': suggestion = 100000; break;
+                default: suggestion = 25000;
+            }
+            if(suggestion > 0) {
+                suggText.innerText = `Suggested: ₹${suggestion.toLocaleString('en-IN')}`;
+                if(!input.value) input.value = suggestion;
+            } else {
+                suggText.innerText = '';
+            }
+        }
+
+        function nextStep(step) {
+            document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`step-${step}`).classList.add('active');
+            
+            document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+            for(let i=1; i<=step; i++) {
+                document.getElementById(`indicator-${i}`).classList.add('active');
+            }
+        }
+
+        async function submitCampaign() {
+            const btn = document.getElementById('submit-btn');
+            btn.innerText = 'Creating...';
+            btn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('fundraiserType', document.getElementById('fundraiserType').value);
+            formData.append('title', document.getElementById('title').value);
+            formData.append('category', document.getElementById('category').value);
+            formData.append('goalAmount', document.getElementById('goalAmount').value);
+            formData.append('description', document.getElementById('description').value);
+            
+            const aadhar = document.getElementById('aadharNumber').value;
+            if(aadhar) formData.append('aadharNumber', aadhar);
+            
+            const benName = document.getElementById('beneficiaryName').value;
+            if(benName) formData.append('beneficiaryName', benName);
+            
+            const charity = document.getElementById('linkedCharity').value;
+            if(charity) formData.append('linkedCharity', charity);
+
+            const proofInput = document.getElementById('proofDocument');
+            if (proofInput.files[0]) formData.append('proofDocument', proofInput.files[0]);
+            
+            const imageInput = document.getElementById('image');
+            if (imageInput.files[0]) formData.append('image', imageInput.files[0]);
+
+            try {
+                const res = await fetch('/api/campaigns', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${auth.getToken()}` },
+                    body: formData
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    window.location.href = `share-campaign.html?id=${data._id}`;
+                } else {
+                    alert(data.message || 'Error occurred');
+                    btn.innerText = 'Launch Campaign';
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                alert('An error occurred');
+                btn.innerText = 'Launch Campaign';
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Share Your Fundraiser | HopeFund</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--bg);">
+    <div class="form-container glass fade-in" style="max-width: 500px; text-align: center; padding: 3rem;">
+        <div style="font-size: 4rem; margin-bottom: 1rem;">🎉</div>
+        <h2 style="margin-bottom: 1rem;">Your Fundraiser is Ready!</h2>
+        <p style="color: var(--text-muted); margin-bottom: 2rem;">
+            Sharing your fundraiser link with friends and family is the best way to gain momentum.
+        </p>
+
+        <div style="background: rgba(0,0,0,0.05); padding: 1rem; border-radius: 8px; margin-bottom: 2rem; display: flex; align-items: center; justify-content: space-between;">
+            <span id="share-link" style="font-family: monospace; font-size: 0.9rem; color: var(--primary); word-break: break-all; padding-right: 1rem; text-align: left;">
+                Generating link...
+            </span>
+            <button onclick="copyLink()" class="btn btn-outline" style="padding: 0.5rem 1rem;">Copy</button>
+        </div>
+
+        <div style="display: flex; gap: 1rem; justify-content: center; margin-bottom: 2rem;">
+            <button class="btn" style="background: #1da1f2; color: #fff; width: 100%;">Twitter</button>
+            <button class="btn" style="background: #25d366; color: #fff; width: 100%;">WhatsApp</button>
+        </div>
+
+        <a href="dashboard.html" class="btn btn-primary" style="width: 100%; text-decoration: none;">Go to Dashboard</a>
+    </div>
+
+    <script>
+        // Extract URL param
+        const urlParams = new URLSearchParams(window.location.search);
+        const id = urlParams.get('id');
+        const shareUrl = `${window.location.origin}/campaign.html?id=${id}`;
+        
+        document.getElementById('share-link').innerText = shareUrl;
+
+        function copyLink() {
+            navigator.clipboard.writeText(shareUrl).then(() => {
+                alert('Link copied to clipboard!');
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register Charity | HopeFund</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <div style="display: flex; align-items: center; gap: 2rem;">
+                <a href="index.html" class="logo">HopeFund</a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="campaigns.html">Explore</a></li>
+                <li><a href="charities.html">Trusted Charities</a></li>
+                <li id="auth-links"><a href="login.html">Login</a></li>
+            </ul>
+        </nav>
+
+        <div class="form-container glass fade-in" style="max-width: 600px; margin-top: 2rem;">
+            <h2 style="text-align: center; margin-bottom: 2rem;">Register Your Charity / NGO</h2>
+            <p style="text-align: center; margin-bottom: 2rem; color: var(--text-muted);">Apply to become a Verified Trusted Charity on HopeFund.</p>
+            
+            <form id="charity-form" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label>Charity / NGO Name</label>
+                    <input type="text" id="name" required placeholder="Organization Name">
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="category" required>
+                        <option value="Education">Education</option>
+                        <option value="Medical">Medical</option>
+                        <option value="Disaster Relief">Disaster Relief</option>
+                        <option value="Animal Rescue">Animal Rescue</option>
+                        <option value="Environment">Environment</option>
+                        <option value="Human Rights">Human Rights</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Registration Number (NGO/Trust ID)</label>
+                    <input type="text" id="registrationNumber" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="description" rows="5" required placeholder="What does your organization do?"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Logo (Image)</label>
+                    <input type="file" id="logo" accept="image/*" required>
+                </div>
+                <div class="form-group">
+                    <label>Registration Proof (PDF/Image)</label>
+                    <input type="file" id="documents" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Submit Registration</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        document.getElementById('charity-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData();
+            formData.append('name', document.getElementById('name').value);
+            formData.append('category', document.getElementById('category').value);
+            formData.append('registrationNumber', document.getElementById('registrationNumber').value);
+            formData.append('description', document.getElementById('description').value);
+            formData.append('logo', document.getElementById('logo').files[0]);
+            formData.append('documents', document.getElementById('documents').files[0]);
+
+            try {
+                const res = await fetch('/api/charities/register', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert('Application submitted successfully! It is pending admin verification.');
+                    window.location.href = 'charities.html';
+                } else {
+                    alert(data.message || 'Registration failed');
+                }
+            } catch (err) {
+                alert('An error occurred during registration.');
+            }
+        });
+    </script>
+</body>
+</html>

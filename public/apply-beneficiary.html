@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HopeFund | Apply for Verification</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <div style="display: flex; align-items: center; gap: 2rem;">
+                <a href="index.html" class="logo">HopeFund</a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="campaigns.html">Explore</a></li>
+                <li id="auth-links"></li>
+            </ul>
+        </nav>
+
+        <section class="form-container fade-in" style="max-width: 600px;">
+            <h2 style="margin-bottom: 0.5rem; color: var(--text); font-size: 1.8rem; font-weight: 800;">Get Verified</h2>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">Submit your details to start receiving donations tracking, proof requests, and trusted badges.</p>
+            
+            <form id="verification-form">
+                <div class="form-group">
+                    <label>Full Name or Organization Name</label>
+                    <input type="text" id="fullName" required placeholder="John Doe or Charity Org">
+                </div>
+                
+                <div class="form-group">
+                    <label>Reason for Help</label>
+                    <textarea id="reason" rows="4" required placeholder="Briefly describe why you are raising funds and how you will use them..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>Supporting Documents (ID, Proof of needs)</label>
+                    <input type="file" id="documents" multiple required style="padding: 0.5rem;">
+                </div>
+
+                <div id="application-status-msg" style="margin-bottom: 1rem; font-size: 0.9rem;"></div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Submit Application</button>
+            </form>
+        </section>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script>
+        document.getElementById('verification-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const token = localStorage.getItem('token');
+            if (!token) {
+                alert('Please login first');
+                return window.location.href = 'login.html';
+            }
+
+            const formData = new FormData();
+            formData.append('fullName', document.getElementById('fullName').value);
+            formData.append('reason', document.getElementById('reason').value);
+            
+            const docs = document.getElementById('documents').files;
+            for(let i = 0; i < docs.length; i++) {
+                formData.append('documents', docs[i]);
+            }
+
+            try {
+                const res = await fetch('/api/beneficiary/apply', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    document.getElementById('application-status-msg').innerText = "Application submitted successfully! Our team will review it.";
+                    document.getElementById('application-status-msg').style.color = "var(--success)";
+                    document.getElementById('verification-form').reset();
+                } else {
+                    document.getElementById('application-status-msg').innerText = data.message;
+                    document.getElementById('application-status-msg').style.color = "var(--secondary)";
+                }
+            } catch(e) {
+                document.getElementById('application-status-msg').innerText = "An error occurred during submission.";
+                document.getElementById('application-status-msg').style.color = "var(--secondary)";
+            }
+        });
+    </script>
+</body>
+</html>

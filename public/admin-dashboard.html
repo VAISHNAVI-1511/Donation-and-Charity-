@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HopeFund | Admin Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .tabs { display: flex; gap: 1rem; margin-bottom: 2rem; border-bottom: 1px solid var(--surface-border); padding-bottom: 1rem; }
+        .tab { padding: 0.5rem 1rem; cursor: pointer; border-radius: 8px; font-weight: 600; color: var(--text-muted); }
+        .tab.active { background: rgba(59, 130, 246, 0.1); color: var(--primary); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .action-btn { padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.8rem; cursor: pointer; border: none; font-weight: 600;}
+        .approve-btn { background: #d1fae5; color: #065f46; }
+        .reject-btn { background: #fee2e2; color: #991b1b; }
+        .release-btn { background: #e0e7ff; color: #3730a3; }
+        .badge { display: inline-block; padding: 0.3rem 0.6rem; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+        .badge.pending { background: #fef3c7; color: #92400e; }
+        .badge.approved { background: #d1fae5; color: #065f46; }
+        .badge.completed { background: #dbeafe; color: #1e40af; }
+        .badge.used { background: #f3f4f6; color: #374151; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <div style="display: flex; align-items: center; gap: 2rem;">
+                <a href="index.html" class="logo">HopeFund Admin</a>
+            </div>
+            <button onclick="localStorage.removeItem('token'); window.location='login.html';" class="btn" style="background:var(--surface-border)">Logout</button>
+        </nav>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('campaigns')">Campaigns</div>
+            <div class="tab" onclick="switchTab('apps')">Users Applications</div>
+            <div class="tab" onclick="switchTab('donations')">Donations & Funds</div>
+            <div class="tab" onclick="switchTab('reports')">Reports</div>
+        </div>
+
+        <div id="campaigns-tab" class="tab-content active glass" style="padding: 2rem;">
+            <h3>Campaign Verification</h3>
+            <table style="margin-top: 1rem;">
+                <thead>
+                    <tr>
+                        <th>Campaign</th>
+                        <th>Aadhar</th>
+                        <th>Proof</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="campaigns-tbody"></tbody>
+            </table>
+        </div>
+
+        <div id="apps-tab" class="tab-content glass" style="padding: 2rem;">
+            <h3>Beneficiary Applications</h3>
+            <table style="margin-top: 1rem;">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>User Email</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="apps-tbody"></tbody>
+            </table>
+        </div>
+
+        <div id="donations-tab" class="tab-content glass" style="padding: 2rem;">
+            <h3>Donation Management</h3>
+            <table style="margin-top: 1rem;">
+                <thead>
+                    <tr>
+                        <th>Donor</th>
+                        <th>Campaign</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="donations-tbody"></tbody>
+            </table>
+        </div>
+
+        <div id="reports-tab" class="tab-content glass" style="padding: 2rem;">
+            <h3>Campaign Reports</h3>
+            <table style="margin-top: 1rem;">
+                <thead>
+                    <tr>
+                        <th>Campaign</th>
+                        <th>Reported By</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody id="reports-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'login.html';
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tab + '-tab').classList.add('active');
+            if (tab === 'campaigns') loadCampaigns();
+            if (tab === 'apps') loadApps();
+            if (tab === 'donations') loadDonations();
+            if (tab === 'reports') loadReports();
+        }
+
+        async function loadCampaigns() {
+            try {
+                // Fetch all campaigns
+                const res = await fetch('/api/campaigns', { headers: { 'Authorization': `Bearer ${token}` } });
+                const campaigns = await res.json();
+                const tbody = document.getElementById('campaigns-tbody');
+                tbody.innerHTML = '';
+                campaigns.forEach(c => {
+                    tbody.innerHTML += `<tr>
+                        <td>${c.title}</td>
+                        <td>${c.aadharNumber || 'N/A'}</td>
+                        <td>${c.proofDocument ? `<a href="${c.proofDocument}" target="_blank">View Proof</a>` : 'N/A'}</td>
+                        <td><span class="badge ${c.status || 'pending'}">${c.status || 'pending'}</span></td>
+                        <td>
+                            ${c.status === 'pending' ? `
+                                <button class="action-btn approve-btn" onclick="verifyCampaign('${c._id}', 'approved')">Approve</button>
+                                <button class="action-btn reject-btn" onclick="verifyCampaign('${c._id}', 'rejected')">Reject</button>
+                            ` : '-'}
+                        </td>
+                    </tr>`;
+                });
+            } catch(e) { console.error(e); }
+        }
+
+        async function verifyCampaign(id, action) {
+            if (action === 'approved') {
+                await apiCall('verify-campaign/' + id, 'PUT');
+            } else {
+                await apiCall('reject-campaign/' + id, 'PUT');
+            }
+            loadCampaigns();
+        }
+
+        async function apiCall(endpoint, method = 'GET', body = null) {
+            const options = { method, headers: { 'Authorization': `Bearer ${token}` } };
+            if (body) {
+                options.headers['Content-Type'] = 'application/json';
+                options.body = JSON.stringify(body);
+            }
+            const res = await fetch('/api/admin/' + endpoint, options);
+            if (!res.ok) {
+                if(res.status === 403 || res.status === 401) {
+                    alert('Access Denied. Admins only.');
+                    window.location.href = 'index.html';
+                }
+                throw new Error('Unauthorized');
+            }
+            return res.json();
+        }
+
+        async function loadApps() {
+            try {
+                const apps = await apiCall('applications');
+                const tbody = document.getElementById('apps-tbody');
+                tbody.innerHTML = '';
+                apps.forEach(app => {
+                    tbody.innerHTML += `<tr>
+                        <td>${app.fullName}</td>
+                        <td>${app.user?.email || 'N/A'}</td>
+                        <td>${app.reason}</td>
+                        <td><span class="badge ${app.status}">${app.status}</span></td>
+                        <td>
+                            ${app.status === 'pending' ? `
+                                <button class="action-btn approve-btn" onclick="updateApp('${app._id}', 'approved')">Approve</button>
+                                <button class="action-btn reject-btn" onclick="updateApp('${app._id}', 'rejected')">Reject</button>
+                            ` : '-'}
+                        </td>
+                    </tr>`;
+                });
+            } catch(e) { console.error(e); }
+        }
+
+        async function updateApp(id, status) {
+            await apiCall('applications/' + id, 'PUT', { status });
+            loadApps();
+        }
+
+        async function loadDonations() {
+            try {
+                const d = await apiCall('donations');
+                const tbody = document.getElementById('donations-tbody');
+                tbody.innerHTML = '';
+                d.forEach(don => {
+                    tbody.innerHTML += `<tr>
+                        <td>${don.donorName}</td>
+                        <td>${don.campaignId?.title || 'Unknown'}</td>
+                        <td>$${don.amount}</td>
+                        <td><span class="badge ${don.status || 'pending'}">${don.status || 'pending'}</span></td>
+                        <td>
+                            ${(don.status === 'pending' || !don.status) ? `<button class="action-btn release-btn" onclick="releaseFunds('${don._id}')">Release Funds</button>` : '-'}
+                        </td>
+                    </tr>`;
+                });
+            } catch(e) { console.error(e); }
+        }
+
+        async function releaseFunds(id) {
+            await apiCall('donations/' + id + '/release', 'PUT', { status: 'completed' });
+            loadDonations();
+        }
+
+        async function loadReports() {
+            try {
+                const r = await apiCall('reports');
+                const tbody = document.getElementById('reports-tbody');
+                tbody.innerHTML = '';
+                r.forEach(rep => {
+                    tbody.innerHTML += `<tr>
+                        <td>${rep.campaignId?.title || 'Unknown'}</td>
+                        <td>${rep.reportedBy?.email || 'Unknown'}</td>
+                        <td>${rep.reason}</td>
+                    </tr>`;
+                });
+            } catch(e) { console.error(e); }
+        }
+
+        // Init
+        loadCampaigns();
+    </script>
+</body>
+</html>
